@@ -10,6 +10,17 @@
 - Die Grenzen der Demo und die bekannten Restpunkte aus dem Audit akzeptieren.
 - Einen Merge erst nach der dazu erteilten Freigabe ausführen.
 
+## Einmalige Freigabe: 12. Dezember 2026
+
+Für PR #6 wurde die eigenständige Freigabeentscheidung einschliesslich Merge und
+Veröffentlichung am 12.12.2026 an die Durchführung delegiert. Dafür aktiviert
+der Release-Commit ausschliesslich bei der erstmaligen Aufnahme von
+`docs/releases/2026-12-12-phish-detective.md` in `main` einen einmaligen, pfadgebundenen Push-Trigger.
+Der Pages-Build verlangt zusätzlich einen aktuellen Abhängigkeitsscan,
+alle 46 Browserläufe sowie eine Prüfung des veröffentlichten HTML und seiner
+JS-/CSS-Assets. Der spezielle Push-Trigger ist nach erfolgreichem Deployment
+wieder zu entfernen. Reguläre spätere Veröffentlichungen bleiben manuell.
+
 ## Vor der Veröffentlichung
 
 - Den tatsächlich gemergten `main`-Commit erneut feststellen und dessen CI prüfen.
