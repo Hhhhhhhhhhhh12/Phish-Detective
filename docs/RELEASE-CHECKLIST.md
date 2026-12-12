@@ -10,16 +10,17 @@
 - Die Grenzen der Demo und die bekannten Restpunkte aus dem Audit akzeptieren.
 - Einen Merge erst nach der dazu erteilten Freigabe ausführen.
 
-## Einmalige Freigabe: 12. Dezember 2026
+## Durchgeführte Sonderfreigabe: 12. Dezember 2026
 
-Für PR #6 wurde die eigenständige Freigabeentscheidung einschliesslich Merge und
-Veröffentlichung am 12.12.2026 an die Durchführung delegiert. Dafür aktiviert
-der Release-Commit ausschliesslich bei der erstmaligen Aufnahme von
-`docs/releases/2026-12-12-phish-detective.md` in `main` einen einmaligen, pfadgebundenen Push-Trigger.
-Der Pages-Build verlangt zusätzlich einen aktuellen Abhängigkeitsscan,
-alle 46 Browserläufe sowie eine Prüfung des veröffentlichten HTML und seiner
-JS-/CSS-Assets. Der spezielle Push-Trigger ist nach erfolgreichem Deployment
-wieder zu entfernen. Reguläre spätere Veröffentlichungen bleiben manuell.
+Der einmalige Merge von PR #6 wurde nach aktueller Prüfung unter Commit
+`268950266945395887b4b5e5e91bc905ffce772e` veröffentlicht.
+[GitHub Pages-Lauf 48972867425](https://github.com/Hhhhhhhhhhhh12/Phish-Detective/actions/runs/48972867425)
+bestätigte den Build samt Sicherheits-, Unit- und Browserprüfungen, den
+Deployment-Erfolg und die Erreichbarkeit von HTML sowie JS-/CSS-Dateien.
+Die einmalige pfadgebundene automatische Auslösung ist danach entfernt
+worden. Künftige Veröffentlichungen erfordern wieder einen bewussten
+manuellen Start. Der [Veröffentlichungsnachweis](releases/2026-12-12-ergebnis.md)
+dokumentiert den genauen Stand.
 
 ## Vor der Veröffentlichung
 

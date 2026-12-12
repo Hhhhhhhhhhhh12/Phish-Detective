@@ -1,14 +1,9 @@
 name: Publish training version to GitHub Pages
 
-# Normal releases require manual approval. The additional push trigger below is a
-# one-time, path-scoped release authorisation and must be removed after this release.
+# A release must be approved and started manually on main.
+# The special dated push trigger from the 12 December release has been removed.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - docs/releases/2026-12-12-phish-detective.md
 
 permissions:
   contents: read
