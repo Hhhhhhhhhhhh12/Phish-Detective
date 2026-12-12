@@ -1,8 +1,14 @@
 name: Publish training version to GitHub Pages
 
-# Prepared for an explicitly approved publication. Merges alone do not deploy.
+# Normal releases require manual approval. The additional push trigger below is a
+# one-time, path-scoped release authorisation and must be removed after this release.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/releases/2026-12-12-phish-detective.md
 
 permissions:
   contents: read
@@ -15,6 +21,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -26,15 +33,21 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - name: Install locked dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Check types
-        run: npm run lint
+        run: npm run typecheck
+      - name: Check known high-severity dependency advisories
+        run: npm audit --audit-level=high
       - name: Run unit tests
         run: npm test
       - name: Build static training version
         run: npm run build:pages
       - name: Verify paths and static artifact boundaries
         run: npm run check:pages
+      - name: Install Chromium and WebKit for pre-release verification
+        run: npx --no-install playwright install --with-deps chromium webkit
+      - name: Verify 46 real browser journeys before publication
+        run: npm run test:e2e
       - name: Upload static site only
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
@@ -49,9 +62,64 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - name: Publish static artifact
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+  verify_live:
+    name: Verify published HTML and assets
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm public release URL and bundled assets
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          python3 - <<'PY'
+          import os, time
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin, urlsplit
+          from urllib.request import Request, urlopen
+          class Assets(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.files = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == 'script' and attrs.get('src'):
+                      self.files.append(attrs['src'])
+                  if tag == 'link' and attrs.get('rel') == 'stylesheet' and attrs.get('href'):
+                      self.files.append(attrs['href'])
+          page = os.environ['PAGE_URL'].rstrip('/') + '/'
+          target = urlsplit(page)
+          assert target.scheme == 'https' and target.hostname == 'hhhhhhhhhhhh12.github.io', page
+          assert target.path == '/Phish-Detective/', page
+          for attempt in range(10):
+              try:
+                  with urlopen(Request(page, headers={'Cache-Control': 'no-cache'}), timeout=15) as result:
+                      assert result.status == 200
+                      content = result.read(200000).decode('utf-8')
+                  parser = Assets()
+                  parser.feed(content)
+                  assert any(x.endswith('.js') for x in parser.files), 'No JS bundle in published HTML'
+                  assert any(x.endswith('.css') for x in parser.files), 'No CSS bundle in published HTML'
+                  for asset in parser.files:
+                      url = urljoin(page, asset)
+                      checked = urlsplit(url)
+                      assert checked.hostname == target.hostname and checked.path.startswith(target.path), url
+                      with urlopen(Request(url, headers={'Cache-Control': 'no-cache'}), timeout=15) as result:
+                          assert result.status == 200, url
+                          assert result.read(1), url
+                  print('LIVE PASS:', page, '-', len(parser.files), 'JS/CSS assets accessible')
+                  break
+              except Exception as exc:
+                  if attempt == 9:
+                      raise
+                  print('Waiting for live release:', type(exc).__name__, str(exc))
+                  time.sleep(5)
+          PY
